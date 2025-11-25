@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>Laboratorium Fisika Teori & Komputasi — Unhas</title>
+
+<style>
+/* -----------------------------------------------------
+   RESET + GLOBAL
+----------------------------------------------------- */
+*{margin:0;padding:0;box-sizing:border-box;font-family:Montserrat,sans-serif;}
+html,body{height:100%;overflow-x:hidden;background:#080d17;color:#ccd5e1;}
+[data-theme="light"] body{background:#f4f6fb;color:#111;}
+
+button,input,select{font-family:inherit;}
+
+/* -----------------------------------------------------
+   LAYOUT
+----------------------------------------------------- */
+.container{position:relative;max-width:1080px;margin:auto;padding:20px;}
+nav{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+
+/* nav buttons */
+.navbtn{
+  background:#0d1524;padding:10px 16px;border:none;border-radius:8px;
+  color:#b9c5dc;cursor:pointer;transition:.2s;font-size:14px;
+}
+.navbtn.active{background:#4065ff;color:#fff;}
+.navbtn:hover{background:#172033}
+
+/* card + UI */
+.card{
+  background:#0d1524;
+  padding:16px;
+  border-radius:12px;
+  margin-bottom:20px;
+  border:1px solid #1e2a44;
+}
+[data-theme="light"] .card{
+  background:#fff;
+  border-color:#d4d7e4;
+  color:#111;
+}
+
+h1,h2,h3,h4,strong{color:#fff;}
+[data-theme="light"] h1,[data-theme="light"] h2,[data-theme="light"] h3,[data-theme="light"] h4{
+  color:#000;
+}
+
+.small{opacity:0.7;font-size:13px}
+
+/* input */
+.input{
+  padding:8px 10px;
+  background:#08101d;
+  border:1px solid #1a253b;
+  color:#eee;
+  border-radius:6px;
+}
+[data-theme="light"] .input{
+  background:#fff;border-color:#ccc;color:#000;
+}
+
+/* buttons */
+.btn{
+  background:#4065ff;
+  padding:8px 12px;
+  border:none;border-radius:6px;
+  cursor:pointer;
+  color:#fff;font-weight:600;
+}
+.btn:hover{opacity:.9;}
+
+.btn-ghost{
+  background:transparent;
+  color:#fff;
+  border:1px solid #2f416a;
+}
+[data-theme="light"] .btn-ghost{color:#000;border-color:#aaa;}
+
+/* table dosen */
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px;border-bottom:1px solid #152032;}
+[data-theme="light"] td,[data-theme="light"] th{border-color:#ddd;}
+
+/* gallery grid */
+.gallery{display:grid;gap:10px}
+
+/* modal */
+.modal{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.6);
+  display:none;justify-content:center;align-items:center;
+  padding:20px;z-index:20;
+}
+.modal.show{display:flex;}
+.modal .box{
+  background:#0d1524;border-radius:12px;padding:20px;width:100%;max-width:680px;
+}
+[data-theme="light"] .modal .box{background:#fff;color:#000;}
+
+/* image rounded */
+.profile-pic{border-radius:10px;width:140px;height:140px;object-fit:cover}
+
+/* starfield canvas */
+#starfield{
+  position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:-1;
+  background:#080d17;
+}
+[data-theme="light"] #starfield{display:none}
+
+/* footer */
+.footer{text-align:center;padding:20px;opacity:.6;font-size:14px}
+
+/* cloak on hide */
+section{display:none;}
+#home{display:block;}
+
+</style>
+</head>
+
+<body>
+<canvas id="starfield"></canvas>
+
+<div class="container">
+
+  <!-- NAVIGATION -->
+  <nav>
+    <button class="navbtn active" data-target="home">Home</button>
+    <button class="navbtn" data-target="lab">Profil Lab</button>
+    <button class="navbtn" data-target="dosen">Data Dosen</button>
+    <button class="navbtn" data-target="mahasiswa">Mahasiswa</button>
+    <button class="navbtn" data-target="research">Upload Riset</button>
+    <button class="navbtn" data-target="gallery">Galeri</button>
+
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <button id="themeToggle" class="btn-ghost">Tema</button>
+      <button id="loginBtn" class="btn-ghost">Login</button>
+      <button id="logoutBtn" class="btn" style="display:none">Logout</button>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <section id="home">
+    <div class="card">
+      <h2>Laboratorium Fisika Teori & Komputasi</h2>
+      <div class="small" style="margin-top:4px">Universitas Hasanuddin</div>
+
+      <h3 style="margin-top:18px">Ringkasan Data</h3>
+      <ul style="margin-top:8px;line-height:1.8">
+        <li>Dosen: <strong id="stat-dosen">0</strong></li>
+        <li>Mahasiswa: <strong id="stat-mahasiswa">0</strong></li>
+      </ul>
+
+      <div class="gallery" id="homeGallery"
+        style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:16px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Export / Import Data</h3>
+      <button id="btnExport" class="btn">Export JSON</button>
+      <input id="importFile" type="file" accept="application/json" />
+    </div>
+  </section>
+
+  <!-- PROFIL LAB -->
+  <section id="lab" class="card">
+    <h3>Profil Laboratorium</h3>
+    <p style="margin-top:8px">
+      Laboratorium Fisika Teori & Komputasi berfokus pada riset fisika matematis,
+      simulasi komputasi, mekanika kuantum, fisika statistika, informasi kuantum,
+      dan sains komputasi.
+    </p>
+  </section>
+
+  <!-- DATA DOSEN -->
+  <section id="dosen" class="card">
+    <h3>Data Dosen</h3>
+    <div class="small">Tambah / edit / hapus data memerlukan login admin.</div>
+
+    <div style="margin-top:10px;margin-bottom:16px">
+      <input id="dosen_name" class="input" placeholder="Nama" />
+      <input id="dosen_role" class="input" placeholder="Jabatan / Level" />
+      <input id="dosen_field" class="input" placeholder="Bidang riset" />
+      <input id="dosen_email" class="input" placeholder="email@unhas.ac.id" />
+      <input id="dosen_photo" type="file" accept="image/*" />
+      <button id="addDosen" class="btn" style="margin-top:8px">Tambahkan</button>
+    </div>
+
+    <table id="tableDosen">
+      <thead>
+        <tr><th>Foto</th><th>Nama</th><th>Bidang</th><th>Aksi</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- MAHASISWA -->
+  <section id="mahasiswa" class="card">
+    <h3>Mahasiswa</h3>
+    <p class="small">Tambah / edit / hapus memerlukan login admin.</p>
+
+    <div class="card" style="margin-bottom:10px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="mhs_name" class="input" placeholder="Nama mahasiswa" style="flex:2">
+        <select id="mhs_cohort" class="input" style="width:140px"></select>
+        <input id="mhs_email" class="input" placeholder="email@unhas.ac.id" style="flex:2">
+        <input id="mhs_photo" type="file" accept="image/*">
+        <button id="addMhs" class="btn">Tambahkan</button>
+      </div>
+    </div>
+
+    <div class="cohort-row" style="margin-bottom:10px"></div>
+    <div id="mhsList"></div>
+  </section>
+
+  <!-- UPLOAD PENELITIAN -->
+  <section id="research" class="card">
+    <h3>Galeri Penelitian</h3>
+    <input type="file" id="galleryUpload" accept="image/*" style="margin-bottom:10px">
+    <button class="btn" id="uploadGalleryBtn">Upload ke Galeri</button>
+
+    <div class="gallery" id="gallery"
+      style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-top:12px"></div>
+  </section>
+
+  <!-- GALERI PUBLIC -->
+  <section id="galleryPage" class="card">
+    <h3>Galeri Visualisasi</h3>
+    <div style="margin-bottom:10px">
+      <button id="playSlideshow" class="btn">Play Slideshow</button>
+      <button id="exportZip" class="btn">Export ZIP</button>
+    </div>
+    <div class="gallery" id="galleryGrid"
+      style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"></div>
+  </section>
+
+  <div class="footer">
+    © <span id="year"></span> Laboratorium Fisika Teori & Komputasi — Universitas Hasanuddin
+  </div>
+</div>
+
+<!-- MODAL PREVIEW -->
+<div id="modal" class="modal" aria-hidden="true">
+  <div class="box">
+    <div style="display:flex;gap:12px;align-items:center">
+      <img id="modalPic" class="profile-pic" src="" alt="">
+      <div>
+        <h4 id="modalTitle"></h4>
+        <div class="small" id="modalSub"></div>
+      </div>
+      <div style="margin-left:auto">
+        <button id="closeModal" class="btn-ghost">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div id="loginModal" class="modal" aria-hidden="true">
+  <div class="box" style="max-width:420px">
+    <h3>Login Admin</h3>
+    <input id="loginUser" class="input" placeholder="Username" style="margin-top:12px;margin-bottom:8px">
+    <input id="loginPass" type="password" class="input" placeholder="Password" style="margin-bottom:8px">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+      <button id="doLogin" class="btn">Login</button>
+      <button id="closeLogin" class="btn-ghost">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- JS MAIN -->
+<script>
+/* -----------------------------------------------------------
+   STATE
+----------------------------------------------------------- */
+const STORAGE_KEY = 'unhas_lab_v2';
+let state = { dosen: [], mahasiswa: [], gallery: [] };
+const qs = s => document.querySelector(s);
+
+/* -----------------------------------------------------------
+   THEME
+----------------------------------------------------------- */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t==='light'?'light':'');
+  localStorage.setItem('lab_theme', t);
+}
+qs('#themeToggle').addEventListener('click', ()=>{
+  const cur = localStorage.getItem('lab_theme')||'dark';
+  applyTheme(cur==='light'?'dark':'light');
+});
+applyTheme(localStorage.getItem('lab_theme')||'dark');
+
+/* -----------------------------------------------------------
+   NAVIGATION
+----------------------------------------------------------- */
+const sections = ['home','lab','dosen','mahasiswa','research','galleryPage'];
+document.querySelectorAll('.navbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));
+    btn.classList.add('active');
+    const target = btn.dataset.target;
+    sections.forEach(id=>{
+      const el = qs('#'+id);
+      if(!el)return;
+      if(id === 'galleryPage' && target === 'gallery') el.style.display='block';
+      else el.style.display = (id===target)?'block':'none';
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+/* -----------------------------------------------------------
+   LOAD/SAVE
+----------------------------------------------------------- */
+function load(){
+  try{
+    let raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) state = JSON.parse(raw);
+  }catch(e){}
+}
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+/* -----------------------------------------------------------
+   PLACEHOLDER IMAGE
+----------------------------------------------------------- */
+function placeholder(name){
+  const initials = (name||'?').split(' ').map(s=>s[0]).join('').slice(0,2).toUpperCase();
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'>
+  <rect width='100%' height='100%' fill='#0b1220'/>
+  <text x='50%' y='50%' text-anchor='middle' font-size='72' fill='#ccd5e1' dy='.3em'>${initials}</text></svg>`;
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
+
+/* -----------------------------------------------------------
+   HOME RENDER
+----------------------------------------------------------- */
+function renderHome(){
+  qs('#stat-dosen').textContent = state.dosen.length;
+  qs('#stat-mahasiswa').textContent = state.mahasiswa.length;
+}
+
+/* -----------------------------------------------------------
+   DOSEN CRUD
+----------------------------------------------------------- */
+function renderDosen(){
+  const body = qs('#tableDosen tbody');
+  body.innerHTML='';
+  state.dosen.forEach((d,i)=>{
+    let tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><img src="${d.photo||placeholder(d.name)}"
+        style="width:48px;height:48px;border-radius:8px;object-fit:cover"></td>
+      <td>${d.name}</td>
+      <td>${d.field||''}</td>
+      <td>
+        <button class="btn-ghost" onclick="viewDosen(${i})">Lihat</button>
+        <button class="btn" onclick="editDosen(${i})">Edit</button>
+        <button class="btn-ghost" onclick="delDosen(${i})">Hapus</button>
+      </td>`;
+    body.appendChild(tr);
+  });
+}
+
+function addDosen(){
+  if(!isAdmin()) return promptLogin();
+  let name = qs('#dosen_name').value.trim();
+  if(!name) return alert('Nama wajib');
+  let role = qs('#dosen_role').value.trim();
+  let field = qs('#dosen_field').value.trim();
+  let email = qs('#dosen_email').value.trim();
+  let file = qs('#dosen_photo').files[0];
+
+  if(file){
+    fileToDataURL(file).then(url=>{
+      state.dosen.push({name,role,field,email,photo:url});
+      save();
+    });
+  }else{
+    state.dosen.push({name,role,field,email,photo:null});
+    save();
+  }
+}
+qs('#addDosen').addEventListener('click', addDosen);
+
+function editDosen(i){
+  if(!isAdmin()) return promptLogin();
+  let d = state.dosen[i];
+  let nm = prompt('Nama', d.name); if(nm===null)return;
+  let fl = prompt('Bidang riset', d.field||'');
+  d.name = nm.trim()||d.name;
+  d.field = fl;
+  save();
+}
+function viewDosen(i){
+  let d = state.dosen[i];
+  showModal(d.photo||placeholder(d.name), d.name, d.field||'');
+}
+function delDosen(i){
+  if(!isAdmin()) return promptLogin();
+  if(confirm('Hapus data?')){
+    state.dosen.splice(i,1); save();
+  }
+}
+
+/* -----------------------------------------------------------
+   MAHASISWA CRUD
+----------------------------------------------------------- */
+(function populateYears(){
+  let s = qs('#mhs_cohort');
+  let year = new Date().getFullYear();
+  for(let y=year;y>=year-8;y--){
+    let o=document.createElement('option');
+    o.value=y;o.textContent=y;
+    s.appendChild(o);
+  }
+})();
+
+function renderCohortButtons(){
+  let wrap = document.querySelector('.cohort-row');
+  wrap.innerHTML='';
+  let bAll = document.createElement('button');
+  bAll.className='btn-ghost'; bAll.textContent='Semua';
+  bAll.onclick=()=>renderMhs('all');
+  wrap.appendChild(bAll);
+  [...new Set(state.mahasiswa.map(m=>m.cohort))]
+    .sort((a,b)=>b-a)
+    .forEach(c=>{
+      let b=document.createElement('button');
+      b.className='btn-ghost'; b.textContent=c;
+      b.onclick=()=>renderMhs(c);
+      wrap.appendChild(b);
+    });
+}
+
+function renderMhs(filter){
+  let box = qs('#mhsList');
+  box.innerHTML='';
+  let arr = filter==='all'||!filter? state.mahasiswa :
+    state.mahasiswa.filter(m=>m.cohort==filter);
+
+  if(arr.length===0){
+    box.innerHTML='<p class="small">Tidak ada data.</p>';
+    return;
+  }
+
+  let grid=document.createElement('div');
+  grid.style.display='grid';
+  grid.style.gridTemplateColumns='repeat(auto-fit,minmax(220px,1fr))';
+  grid.style.gap='10px';
+
+  arr.forEach(m=>{
+    let i = state.mahasiswa.indexOf(m);
+    let card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`
+      <div style="display:flex;gap:12px;align-items:center">
+        <img src="${m.photo||placeholder(m.name)}"
+             style="width:64px;height:64px;border-radius:8px;object-fit:cover">
+        <div>
+          <strong>${m.name}</strong><br>
+          <span class="small">${m.email||''}</span><br>
+          <span class="small">Angkatan: ${m.cohort}</span>
+        </div>
+      </div>
+      <div style="margin-top:8px">
+        <button class="btn-ghost" onclick="viewMhs(${i})">Lihat</button>
+        <button class="btn" onclick="editMhs(${i})">Edit</button>
+        <button class="btn-ghost" onclick="delMhs(${i})">Hapus</button>
+      </div>`;
+    grid.appendChild(card);
+  });
+  box.appendChild(grid);
+}
+
+qs('#addMhs').addEventListener('click', ()=>{
+  if(!isAdmin()) return promptLogin();
+
+  let name = qs('#mhs_name').value.trim();
+  if(!name) return alert('Nama wajib');
+  let cohort = qs('#mhs_cohort').value;
+  let email = qs('#mhs_email').value.trim();
+  let file = qs('#mhs_photo').files[0];
+
+  if(file){
+    fileToDataURL(file).then(url=>{
+      state.mahasiswa.push({name,cohort,email,photo:url});
+      save();
+    });
+  }else{
+    state.mahasiswa.push({name,cohort,email,photo:null});
+    save();
+  }
+});
+function editMhs(i){
+  if(!isAdmin()) return promptLogin();
+  let m=state.mahasiswa[i];
+  let nm=prompt('Nama',m.name); if(nm===null)return;
+  let ch=prompt('Angkatan',m.cohort)||m.cohort;
+  let em=prompt('Email',m.email||'')||m.email;
+  m.name=nm.trim()||m.name;m.cohort=ch;m.email=em;
+  save();
+}
+function viewMhs(i){
+  let m=state.mahasiswa[i];
+  showModal(m.photo||placeholder(m.name), m.name, 'Angkatan: '+m.cohort+'\n'+(m.email||''));
+}
+function delMhs(i){
+  if(!isAdmin()) return promptLogin();
+  if(confirm('Hapus?')){
+    state.mahasiswa.splice(i,1); save();
+  }
+}
+
+/* -----------------------------------------------------------
+  GALLERY
+----------------------------------------------------------- */
+qs('#uploadGalleryBtn').addEventListener('click', ()=>{
+  if(!isAdmin()) return promptLogin();
+  let f = qs('#galleryUpload').files[0];
+  if(!f) return alert('Pilih gambar');
+  fileToDataURL(f).then(url=>{
+    state.gallery.unshift(url);
+    save();
+  });
+});
+
+function renderGallery(){
+  let g = qs('#galleryGrid');
+  g.innerHTML='';
+  (state.gallery||[]).forEach((src,i)=>{
+    let img=document.createElement('img');
+    img.src=src;
+    img.style="width:100%;height:160px;object-fit:cover;border-radius:8px;";
+    img.onclick=()=>showModal(src,'Gambar '+(i+1),'Galeri');
+    g.appendChild(img);
+  });
+
+  let g2 = qs('#gallery');
+  if(g2){
+    g2.innerHTML='';
+    (state.gallery||[]).forEach(src=>{
+      let img=document.createElement('img');
+      img.src=src;
+      img.style="width:100%;height:160px;object-fit:cover;border-radius:8px;";
+      img.onclick=()=>showModal(src,'Galeri','');
+      g2.appendChild(img);
+    });
+  }
+}
+
+/* EXTERNAL FUNCTIONS */
+function fileToDataURL(file){
+  return new Promise(res=>{
+    let r=new FileReader();
+    r.onload=e=>res(e.target.result);
+    r.readAsDataURL(file);
+  });
+}
+
+/* EXPORT */
+qs('#btnExport').addEventListener('click', ()=>{
+  let data=JSON.stringify(state,null,2);
+  let blob=new Blob([data],{type:'application/json'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='unhas_lab_export.json';
+  a.click();
+});
+
+/* IMPORT */
+qs('#importFile').addEventListener('change',ev=>{
+  let f=ev.target.files[0];
+  if(!f)return;
+  let r=new FileReader();
+  r.onload=e=>{
+    try{
+      let obj=JSON.parse(e.target.result);
+      if(obj.dosen && obj.mahasiswa){
+        state=obj; save(); alert('Import OK');
+      }else alert('Format tidak sesuai');
+    }catch(err){ alert('Error: '+err.message); }
+  };
+  r.readAsText(f);
+});
+
+/* SLIDESHOW */
+let slideshow = null;
+qs('#playSlideshow').addEventListener('click', ()=>{
+  if(slideshow){
+    clearInterval(slideshow); slideshow=null;
+    qs('#playSlideshow').textContent='Play Slideshow';
+    return;
+  }
+  let arr = state.gallery;
+  if(!arr.length) return alert('Galeri kosong');
+  let i=0;
+  qs('#playSlideshow').textContent='Stop Slideshow';
+  slideshow=setInterval(()=>{
+    showModal(arr[i%arr.length],'Slide '+(i+1),'Slideshow');
+    i++;
+  },2500);
+});
+
+/* ZIP EXPORT */
+qs('#exportZip').addEventListener('click', async ()=>{
+  if(typeof JSZip==='undefined') return alert('JSZip belum dimasukkan!');
+  let arr = state.gallery;
+  if(!arr.length)return alert('Galeri kosong');
+  let zip=new JSZip();
+  arr.forEach((img,i)=>{
+    zip.file(`image_${i+1}.jpg`, img.split(',')[1], {base64:true});
+  });
+  let out=await zip.generateAsync({type:'blob'});
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(out);
+  a.download='gallery.zip';
+  a.click();
+});
+
+/* -----------------------------------------------------------
+  MODAL
+----------------------------------------------------------- */
+function showModal(img,title,sub){
+  qs('#modalPic').src=img;
+  qs('#modalTitle').textContent=title;
+  qs('#modalSub').textContent=sub;
+  qs('#modal').classList.add('show');
+}
+qs('#closeModal').onclick=()=>qs('#modal').classList.remove('show');
+qs('#modal').onclick=e=>{
+  if(e.target===qs('#modal')) qs('#modal').classList.remove('show');
+};
+
+/* -----------------------------------------------------------
+  LOGIN
+----------------------------------------------------------- */
+function isAdmin(){ return localStorage.getItem('lab_is_admin')==='1'; }
+function setAdmin(v){
+  if(v) localStorage.setItem('lab_is_admin','1');
+  else localStorage.removeItem('lab_is_admin');
+  renderAll();
+}
+
+function updateAdminUI(){
+  qs('#loginBtn').style.display=isAdmin()?'none':'inline-block';
+  qs('#logoutBtn').style.display=isAdmin()?'inline-block':'none';
+}
+qs('#loginBtn').onclick=()=>{
+  qs('#loginModal').classList.add('show');
+};
+qs('#closeLogin').onclick=()=>qs('#loginModal').classList.remove('show');
+
+qs('#doLogin').onclick=()=>{
+  let u=qs('#loginUser').value.trim();
+  let p=qs('#loginPass').value;
+  if(u==='admin' && p==='admin123'){
+    setAdmin(true);
+    qs('#loginModal').classList.remove('show');
+    alert('Login berhasil');
+  }else alert('Salah password');
+};
+qs('#logoutBtn').onclick=()=>{
+  if(confirm('Logout?')) setAdmin(false);
+};
+function promptLogin(){
+  if(confirm('Fitur ini memerlukan login. Buka login?')) qs('#loginBtn').click();
+}
+
+/* -----------------------------------------------------------
+  STARFIELD
+----------------------------------------------------------- */
+(function(){
+  const c=qs('#starfield'),ctx=c.getContext('2d');
+  function size(){c.width=innerWidth;c.height=innerHeight}
+  size();addEventListener('resize',size);
+  let stars=[];
+  for(let i=0;i<350;i++){
+    stars.push({
+      x:Math.random()*c.width,
+      y:Math.random()*c.height,
+      r:Math.random()*1.6+0.3,
+      a:Math.random()*0.8+0.1
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    for(let s of stars){
+      ctx.fillStyle=`rgba(255,255,255,${s.a})`;
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fill();
+      s.y-=0.15*(s.r+0.4);
+      if(s.y<0)s.y=c.height;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* -----------------------------------------------------------
+  RENDER ALL
+----------------------------------------------------------- */
+function renderAll(){
+  updateAdminUI();
+  renderHome();
+  renderDosen();
+  renderCohortButtons();
+  renderMhs('all');
+  renderGallery();
+}
+
+/* -----------------------------------------------------------
+  INIT
+----------------------------------------------------------- */
+load();
+renderAll();
+qs('#year').textContent=new Date().getFullYear();
+
+</script>
+
+<!-- OPTIONAL: ADD JSZIP IF NEEDED -->
+<!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.7.1/jszip.min.js"></script> -->
+
+</body>
+</html>
